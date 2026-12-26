@@ -1,0 +1,22 @@
+{
+  "name": "specguard",
+  "version": "0.1.0",
+  "description": "Zero-dependency JSON Schema validator and breaking-change diff checker for Node.js 22 and Cloudflare Workers.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./validator": "./src/validator.mjs",
+    "./diff": "./src/diff.mjs"
+  },
+  "bin": {
+    "specguard": "./bin/specguard.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "MIT"
+}
