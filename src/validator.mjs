@@ -1,5 +1,14 @@
 const FORMAT_CHECKS = {
-  email: (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+  email: (v) => {
+    if (v.length > 254) return false;
+    const at = v.indexOf("@");
+    if (at <= 0 || at !== v.lastIndexOf("@")) return false;
+    const local = v.slice(0, at);
+    const domain = v.slice(at + 1);
+    if (!local || !domain || /\s/.test(local) || /\s/.test(domain)) return false;
+    const dot = domain.lastIndexOf(".");
+    return dot > 0 && dot < domain.length - 1;
+  },
   uri: (v) => {
     try {
       const u = new URL(v);
@@ -95,10 +104,18 @@ export function validateSchema(schema, data, options = {}) {
       if (node.maxLength !== undefined && val.length > node.maxLength) {
         errors.push({ path, keyword: "maxLength", message: `Length ${val.length} > maxLength ${node.maxLength}` });
       }
-      if (node.pattern !== undefined) {
-        const re = new RegExp(node.pattern);
-        if (!re.test(val)) {
-          errors.push({ path, keyword: "pattern", message: `String does not match pattern ${node.pattern}` });
+      if (typeof node.pattern === "string") {
+        if (/(\+|\*|\{[^}]+\})\s*(\+|\*|\?|\{[^}]+\})/.test(node.pattern)) {
+          errors.push({ path, keyword: "pattern", message: `Unsafe nested quantifier in pattern` });
+        } else {
+          try {
+            const re = new RegExp(node.pattern);
+            if (!re.test(val)) {
+              errors.push({ path, keyword: "pattern", message: `String does not match pattern ${node.pattern}` });
+            }
+          } catch {
+            errors.push({ path, keyword: "pattern", message: `Invalid regex pattern: ${node.pattern}` });
+          }
         }
       }
       if (node.format && FORMAT_CHECKS[node.format] && !FORMAT_CHECKS[node.format](val)) {
